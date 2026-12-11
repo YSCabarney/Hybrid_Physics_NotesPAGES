@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soccer Forces Lab</title>
+<meta name="claude:search" content="A hybrid physics lab assignment where students record themselves performing a soccer movement in slow motion, then analyze the forces, angles, velocity, and acceleration shown in the video and a freeze-frame still. Covers free body diagrams, vector components, Newton's Laws, and kinematic reasoning applied to real athletic movement.">
+<style>
+  :root {
+    --bg: #f7f6f2; --card: #ffffff; --fg: #1a1a2e; --fg2: #5a5a7a;
+    --border: #e0dff0; --accent: #1a3fc0; --accent-bg: #eef1ff;
+    --gold: #b87a00; --gold-bg: #fdf6e3; --gold-border: #e0c060;
+    --green: #166534; --green-bg: #f0fdf4; --green-border: #86efac;
+    --red: #991b1b; --red-bg: #fff1f2; --red-border: #fca5a5;
+    --purple: #6b21a8; --purple-bg: #faf5ff; --purple-border: #d8b4fe;
+    --tag: #e4e8ff; --tag-fg: #2a38a0;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0f1a; --card: #18182e; --fg: #e8e8f4; --fg2: #9090b8;
+      --border: #2a2a48; --accent: #6888f8; --accent-bg: #0e1228;
+      --gold: #e8b840; --gold-bg: #261e00; --gold-border: #5a4400;
+      --green: #86efac; --green-bg: #052e16; --green-border: #166534;
+      --red: #fca5a5; --red-bg: #450a0a; --red-border: #991b1b;
+      --purple: #d8b4fe; --purple-bg: #2e1065; --purple-border: #6b21a8;
+      --tag: #1e1e3a; --tag-fg: #9090d8;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0f1a; --card: #18182e; --fg: #e8e8f4; --fg2: #9090b8;
+    --border: #2a2a48; --accent: #6888f8; --accent-bg: #0e1228;
+    --gold: #e8b840; --gold-bg: #261e00; --gold-border: #5a4400;
+    --green: #86efac; --green-bg: #052e16; --green-border: #166534;
+    --red: #fca5a5; --red-bg: #450a0a; --red-border: #991b1b;
+    --purple: #d8b4fe; --purple-bg: #2e1065; --purple-border: #6b21a8;
+    --tag: #1e1e3a; --tag-fg: #9090d8;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 15px; line-height: 1.65;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 80px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+
+  .page-label { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--fg2); margin-bottom: 10px; }
+  .page-title { font-size: clamp(26px, 4vw, 38px); font-weight: 800; color: var(--fg); line-height: 1.1; margin-bottom: 10px; }
+  .page-sub { font-size: 14px; color: var(--fg2); margin-bottom: 24px; max-width: 620px; }
+  .info-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .chip { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 100px; background: var(--tag); color: var(--tag-fg); }
+  .chip.gold { background: var(--gold-bg); color: var(--gold); border: 1px solid var(--gold-border); }
+  .chip.green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+
+  .notice { border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; font-size: 13.5px; line-height: 1.6; }
+  .notice.blue  { background: var(--accent-bg);  border: 1px solid var(--accent); }
+  .notice.gold  { background: var(--gold-bg);    border: 1px solid var(--gold-border); }
+  .notice.green { background: var(--green-bg);   border: 1px solid var(--green-border); }
+  .notice.red   { background: var(--red-bg);     border: 1px solid var(--red-border); }
+  .notice strong { font-weight: 700; }
+  .notice ul { margin: 8px 0 0 18px; }
+  .notice ul li { margin-bottom: 4px; }
+
+  /* movement picker */
+  .pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; }
+  @media (max-width: 540px) { .pick-grid { grid-template-columns: 1fr; } }
+  .pick-card { background: var(--card); border: 2px solid var(--border); border-radius: 10px; padding: 16px; cursor: default; }
+  .pick-card .pick-icon { font-size: 28px; margin-bottom: 8px; }
+  .pick-card .pick-name { font-size: 14px; font-weight: 700; color: var(--fg); margin-bottom: 4px; }
+  .pick-card .pick-desc { font-size: 12px; color: var(--fg2); line-height: 1.5; }
+  .pick-card .pick-focus { margin-top: 8px; font-size: 11px; font-weight: 600; color: var(--accent); }
+
+  /* phase blocks */
+  .phase { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 20px; }
+  .phase-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+  .phase-num { font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--fg2); }
+  .phase-title { font-size: 17px; font-weight: 800; color: var(--fg); }
+  .pts-badge { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-bg); padding: 2px 10px; border-radius: 100px; white-space: nowrap; }
+  .phase-intro { font-size: 13px; color: var(--fg2); margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); line-height: 1.6; }
+
+  .step { margin-bottom: 22px; }
+  .step:last-child { margin-bottom: 0; }
+  .step-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .step-pts { font-size: 10px; color: var(--fg2); margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .step-text { font-size: 14px; color: var(--fg); line-height: 1.65; margin-bottom: 8px; }
+  .step-text li { margin-left: 20px; margin-bottom: 3px; }
+  .hint { font-size: 12px; color: var(--fg2); font-style: italic; margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border); line-height: 1.55; }
+
+  .instr-box { border-radius: 7px; padding: 14px 16px; margin-bottom: 10px; font-size: 13px; line-height: 1.65; }
+  .instr-box.purple { background: var(--purple-bg); border: 1px solid var(--purple-border); }
+  .instr-box.purple strong { color: var(--purple); }
+  .instr-box ol, .instr-box ul { margin: 8px 0 0 18px; }
+  .instr-box ol li, .instr-box ul li { margin-bottom: 4px; }
+
+  .movement-box { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 14px 16px; margin-bottom: 12px; }
+  .movement-title { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg2); margin-bottom: 10px; }
+  .movement-row { font-size: 13px; color: var(--fg); line-height: 1.6; margin-bottom: 6px; }
+  .movement-row b { font-weight: 600; }
+
+  hr.mini { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  .submit-box { background: var(--green-bg); border: 1px solid var(--green-border); border-radius: 8px; padding: 18px 20px; margin-bottom: 20px; }
+  .submit-box h3 { font-size: 11px; font-weight: 700; color: var(--green); margin-bottom: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .submit-box ul { margin-left: 16px; font-size: 13.5px; color: var(--fg); line-height: 1.8; }
+  .footer-note { font-size: 12px; color: var(--fg2); text-align: center; padding-top: 20px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="page-label">Hybrid Physics &middot; Week of Dec 15</div>
+<h1 class="page-title">Soccer Forces Lab</h1>
+<p class="page-sub">You're going to record yourself performing a soccer movement in slow motion, then analyze it the way a physicist would — identifying forces, drawing diagrams, measuring angles, and explaining what Newton's Laws say about what you're doing with your body.</p>
+<div class="info-row">
+  <span class="chip">35 pts</span>
+  <span class="chip">60–90 min</span>
+  <span class="chip gold">Partner optional</span>
+  <span class="chip green">Video required</span>
+  <span class="chip">Submit on Canvas + Zoom check-in</span>
+</div>
+
+<div class="notice blue">
+  <strong>Partner option:</strong> You may work with one partner. If you do, one of you performs the movement while the other films. Both names go on the submission. At your Zoom check-in you each explain the physics independently — in your own words, without reading from notes.
+</div>
+<div class="notice gold">
+  <strong>Check-in sign-up:</strong> Schedule a 10–15 min Zoom with me for Wednesday, Thursday, or Friday of next week. The sign-up link is on Canvas. Come ready to walk me through your analysis. Not optional.
+</div>
+
+<!-- STEP 0: PICK YOUR MOVEMENT -->
+<div class="phase">
+  <div class="phase-head">
+    <span class="phase-num">Step 0</span>
+    <span class="phase-title">Pick Your Movement</span>
+  </div>
+  <p class="phase-intro">Choose one of the three movements below. Write your choice at the top of your submission. Each movement has a physics focus — read it before you decide.</p>
+
+  <div class="pick-grid">
+    <div class="pick-card">
+      <div class="pick-icon">⚽</div>
+      <div class="pick-name">The Shot</div>
+      <div class="pick-desc">Kick a stationary ball as hard as you can toward a target. Film your entire kicking motion from the side.</div>
+      <div class="pick-focus">Focus: force at contact, angle of kick, follow-through</div>
+    </div>
+    <div class="pick-card">
+      <div class="pick-icon">🦘</div>
+      <div class="pick-name">The Header</div>
+      <div class="pick-desc">Jump and head a ball (or toss one up and head it). Film from the side so you can see the full jump arc.</div>
+      <div class="pick-focus">Focus: vertical force, peak height, body angle at contact</div>
+    </div>
+    <div class="pick-card">
+      <div class="pick-icon">🙌</div>
+      <div class="pick-name">The Throw-In</div>
+      <div class="pick-desc">Perform a legal throw-in from behind your head. Film from the side so the full arm arc is visible.</div>
+      <div class="pick-focus">Focus: arc of release, angle of force, horizontal vs. vertical components</div>
+    </div>
+  </div>
+
+  <div class="notice red">
+    <strong>Before you film anything, read Phase 1 completely.</strong> The slow-motion setup on your phone matters — if you record in regular speed, the analysis will be much harder.
+  </div>
+</div>
+
+<!-- PHASE 1: RECORD -->
+<div class="phase">
+  <div class="phase-head">
+    <span class="phase-num">Phase 1</span>
+    <span class="phase-title">Record Your Movement</span>
+    <span class="pts-badge">5 pts</span>
+  </div>
+  <p class="phase-intro">A good video makes the whole analysis possible. Take a few minutes to set up correctly before you film. You'll submit one slow-motion video and one still image (freeze frame) from it.</p>
+
+  <div class="step">
+    <div class="step-label">1A — Slow-Motion Setup on iPhone</div>
+    <div class="instr-box purple">
+      <strong>How to shoot in slow motion:</strong>
+      <ol>
+        <li>Open the Camera app.</li>
+        <li>Swipe to <strong>SLO-MO</strong> mode (it's next to Video).</li>
+        <li>Tap the number in the top right — it will say <strong>120</strong> or <strong>240</strong>. Set it to <strong>240 fps</strong> if your phone offers it. This gives you the clearest freeze-frames.</li>
+        <li>Film horizontally (landscape). Hold the phone sideways so your full body is visible.</li>
+        <li>Have your partner (or prop your phone) film from directly to the side — not at an angle in front or behind. You need a true side view.</li>
+      </ol>
+    </div>
+    <div class="instr-box purple" style="margin-top:8px;">
+      <strong>How to get a freeze frame (still image) from your video:</strong>
+      <ol>
+        <li>Open the slow-mo video in your Photos app.</li>
+        <li>Scrub through the video by dragging the playback bar slowly until you reach the moment of contact (foot meets ball, head meets ball, ball leaves hands).</li>
+        <li>Tap <strong>Edit</strong> in the top right, then tap the frame icon at the bottom left to save that frame as a photo. Or take a screenshot of the screen at that exact moment.</li>
+        <li>This still image is what you'll annotate for your analysis.</li>
+      </ol>
+    </div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">1B — What Makes a Good Video <span class="step-pts">5 pts</span></div>
+    <div class="step-text">Your video earns full credit if it shows all of the following:</div>
+    <ul class="step-text">
+      <li>Your full body is in the frame from start to finish of the movement</li>
+      <li>The ball is clearly visible at the moment of contact</li>
+      <li>The camera is at roughly your hip height and directly to your side</li>
+      <li>Slow-motion mode was used (you can tell because the motion looks noticeably slowed down)</li>
+      <li>The movement is performed completely — not cut off before follow-through</li>
+    </ul>
+    <div class="hint">Film 3–5 attempts and pick the clearest one. You only submit one video.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">1C — Timestamp Log</div>
+    <div class="step-text">Before moving on, watch your video once and fill in the following. Write these down — you'll reference them throughout the assignment. <strong>These timestamps are unique to your video and cannot be faked.</strong></div>
+    <ul class="step-text">
+      <li>Timestamp when the movement <b>begins</b> (e.g. "0:02")</li>
+      <li>Timestamp of the <b>moment of contact</b> (foot/head/hands meets ball)</li>
+      <li>Timestamp when the movement <b>ends</b> (follow-through complete)</li>
+      <li>Approximate duration of contact in slow motion (how many frames does contact last?)</li>
+      <li>One thing you notice about the movement that you didn't expect</li>
+    </ul>
+    <div class="hint">Every question in Phases 2 and 3 should reference what you actually see at these timestamps. Generic answers that don't mention your specific video will not receive full credit.</div>
+  </div>
+</div>
+
+<!-- PHASE 2: FULL MOVEMENT ANALYSIS -->
+<div class="phase">
+  <div class="phase-head">
+    <span class="phase-num">Phase 2</span>
+    <span class="phase-title">Full Movement Analysis</span>
+    <span class="pts-badge">12 pts</span>
+  </div>
+  <p class="phase-intro">Watch your slow-motion video several times before you answer. This section is about the whole movement — from your starting position to your follow-through. You're describing what happens physically at each stage.</p>
+
+  <!-- SHOT -->
+  <div class="movement-box" id="shot-guide">
+    <div class="movement-title">If you chose: The Shot</div>
+    <div class="movement-row"><b>Stage 1 — Plant foot:</b> Describe how your plant foot hits the ground. What forces are acting on your body at this moment? Which direction do they point?</div>
+    <div class="movement-row"><b>Stage 2 — Backswing:</b> As your kicking leg swings back, describe what your leg is doing in terms of acceleration. Is it speeding up or slowing down? What force is causing that?</div>
+    <div class="movement-row"><b>Stage 3 — Contact:</b> This is the main event. Describe the direction your foot is moving the instant it hits the ball. What force does your foot apply to the ball? In what direction?</div>
+    <div class="movement-row"><b>Stage 4 — Follow-through:</b> After contact, your leg keeps swinging. Using Newton's 1st Law, explain why a follow-through matters — what would happen if you stopped your leg the instant it hit the ball?</div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="movement-box" id="header-guide">
+    <div class="movement-title">If you chose: The Header</div>
+    <div class="movement-row"><b>Stage 1 — Jump:</b> Describe the forces at the moment your feet leave the ground. What net force launched you upward? What was your body doing to create it?</div>
+    <div class="movement-row"><b>Stage 2 — Rising:</b> While you're going up but slowing down, is there a net force on you? In which direction? What is producing it?</div>
+    <div class="movement-row"><b>Stage 3 — Peak:</b> At the very top of your jump, your vertical velocity is zero for an instant. Are you in equilibrium at that moment? Explain using Newton's Laws.</div>
+    <div class="movement-row"><b>Stage 4 — Contact:</b> When your head meets the ball, you're applying a force to it. Describe the direction and what happens to the ball because of Newton's 3rd Law — what does the ball do to your head?</div>
+  </div>
+
+  <!-- THROW-IN -->
+  <div class="movement-box" id="throwin-guide">
+    <div class="movement-title">If you chose: The Throw-In</div>
+    <div class="movement-row"><b>Stage 1 — Wind-up:</b> As the ball goes back behind your head, describe the forces on the ball. Is it accelerating at this point? What holds the ball in place?</div>
+    <div class="movement-row"><b>Stage 2 — Forward swing:</b> As your arms come forward, the ball accelerates. What force causes that acceleration? In which direction is the net force acting?</div>
+    <div class="movement-row"><b>Stage 3 — Release:</b> The instant the ball leaves your hands, the applied force drops to zero. What forces remain on the ball after release? In which directions?</div>
+    <div class="movement-row"><b>Stage 4 — Flight:</b> Once the ball is in the air, describe its motion. Is it still accelerating? In what direction and why?</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">2A — Stage-by-Stage Analysis <span class="step-pts">8 pts</span></div>
+    <div class="step-text">Using the guide for your movement above, write a paragraph for each stage (4 stages total). For each stage:</div>
+    <ul class="step-text">
+      <li>Name every force acting on the object (ball, body, or both — whatever the stage is about)</li>
+      <li>Describe the direction each force points</li>
+      <li>State whether there is a net force and what it means for motion</li>
+      <li>Connect it to at least one of Newton's Laws (name the law)</li>
+    </ul>
+    <div class="hint">Start each paragraph with the timestamp from your 1C log — "At 0:04 in my video, I can see that..." Every stage must reference something specific you observe in your footage. A generic answer that could apply to anyone's video earns half credit.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">2B — Velocity Observation <span class="step-pts">4 pts</span></div>
+    <div class="step-text">Watch your video and identify two moments. <strong>Include the timestamp for each from your 1C log.</strong></div>
+    <ul class="step-text">
+      <li><b>Moment of maximum speed</b> — when is the ball (or your body part) moving fastest? Quote the timestamp and describe what you literally see on screen that tells you this is the fastest point.</li>
+      <li><b>Moment of zero speed</b> — is there a moment when something stops, even briefly? (The peak of a header jump, the instant before the ball is released, etc.) Quote the timestamp.</li>
+    </ul>
+    <div class="step-text">For each moment: describe exactly what you see in the slow-motion footage at that timestamp, explain what the velocity is doing, and explain what Newton's Laws tell you about the net force at that instant.</div>
+    <div class="hint">If your answer could have been written without watching your video, it won't earn full credit. I should be able to open your video, go to the timestamp you cite, and see exactly what you described.</div>
+  </div>
+</div>
+
+<!-- PHASE 3: FREEZE FRAME ANALYSIS -->
+<div class="phase">
+  <div class="phase-head">
+    <span class="phase-num">Phase 3</span>
+    <span class="phase-title">Freeze Frame Analysis</span>
+    <span class="pts-badge">12 pts</span>
+  </div>
+  <p class="phase-intro">Use the still image you saved from Phase 1. This is where you get precise. You're going to draw directly on the image, estimate real angles, and do actual force calculations.</p>
+
+  <div class="step">
+    <div class="step-label">3A — Annotate Your Image <span class="step-pts">4 pts</span></div>
+    <div class="step-text">Print or open the still image. Using a pen, markup tool, or any annotation app, draw the following directly on the image:</div>
+    <ul class="step-text">
+      <li><b>Force arrows:</b> Draw an arrow for every force you can identify acting on the ball at the moment of contact. Label each one with its name (e.g. "applied force from foot") and estimated direction.</li>
+      <li><b>Angle markings:</b> At the moment of contact, estimate the angle your foot/hand/head makes with the horizontal. Mark that angle directly on the image. Use a protractor if you can, or estimate carefully.</li>
+      <li><b>Velocity arrow:</b> Draw a single arrow showing the direction the ball is moving the instant after contact. Label it "initial velocity direction."</li>
+      <li><b>Reference axes:</b> Draw a small x/y axis in the corner of your image (east/west = x, up/down = y) so your directions are clear.</li>
+    </ul>
+    <div class="hint">Apps that work well for annotation: Markup (built into iPhone Photos), Google Slides, or just print it and draw by hand then photograph it.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">3B — Estimate and Calculate <span class="step-pts">5 pts</span></div>
+    <div class="step-text">Using the angle you marked in 3A and reasonable estimates for force, work through the following calculations. Show every step.</div>
+    <ul class="step-text">
+      <li><b>Estimate the applied force.</b> A typical hard soccer kick applies between 1,000–2,000 N. A throw-in applies roughly 100–300 N. A header applies roughly 200–600 N. Pick a reasonable number for your movement and state why you chose it.</li>
+      <li><b>Using your estimated angle and force, calculate Fx (horizontal component) and Fy (vertical component).</b> Show the trig: Fx = F&middot;cos(&theta;) and Fy = F&middot;sin(&theta;) — or the sine/cosine swap if your angle is measured from vertical.</li>
+      <li><b>Explain what each component does physically.</b> Which component sends the ball forward? Which sends it up? Which matters more for your movement, and why?</li>
+    </ul>
+    <div class="hint">Your estimates don't need to be perfect — they need to be reasonable and justified. The math and the reasoning are what count.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">3C — Free Body Diagram <span class="step-pts">3 pts</span></div>
+    <div class="step-text">Draw a free body diagram of the ball at the exact moment of contact. The ball is your object — show every force acting on it as a labeled arrow.</div>
+    <ul class="step-text">
+      <li>Applied force from your foot/head/hands (direction and estimated magnitude)</li>
+      <li>Gravity (always straight down, 9.8 m/s&sup2; &times; mass of ball &#8776; 4.4 N for a standard soccer ball)</li>
+      <li>Any other forces present at that moment</li>
+    </ul>
+    <div class="step-text">Below your diagram, state whether the ball is in equilibrium at this moment. If not, describe the net force direction and what that means for the ball's motion.</div>
+  </div>
+</div>
+
+<!-- PHASE 4: WRITTEN ANALYSIS -->
+<div class="phase">
+  <div class="phase-head">
+    <span class="phase-num">Phase 4</span>
+    <span class="phase-title">In Your Own Words</span>
+    <span class="pts-badge">6 pts</span>
+  </div>
+  <p class="phase-intro">No calculations here — just your thinking. These are the questions I'll follow up on most at the Zoom check-in. Write like you're talking to me.</p>
+
+  <div class="step">
+    <div class="step-label">4A — What surprised you? <span class="step-pts">2 pts</span></div>
+    <div class="step-text">When you watched your slow-motion video, what was one thing that surprised you — something your body did that you didn't expect, or something that looked different in slow motion than it felt in real time? Describe the specific moment (use your timestamp), what you saw, and what the physics explains about why it happens that way.</div>
+    <div class="hint">This question cannot be answered without watching your actual video. "I was surprised by how fast the ball moved" is not specific enough. Tell me the timestamp, what exactly you saw, and connect it to a force or law we've covered.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">4B — Compare yourself to ideal form <span class="step-pts">2 pts</span></div>
+    <div class="step-text">Look at your freeze frame from Phase 3. Based on what you calculated about Fx and Fy, was your contact angle ideal for your goal — maximum distance, power, or height? If not, describe precisely what angle you should have used, what it would do to your components, and what the trade-off would be.</div>
+    <div class="step-text">Then answer honestly: does your body in the video match what you'd recommend based on the physics? Explain the difference, if any.</div>
+    <div class="hint">Your answer has to reference your specific angle from 3A and your specific Fx/Fy values from 3B. Generic advice about "a 45-degree angle is best" with no connection to your numbers earns no credit.</div>
+  </div>
+
+  <hr class="mini">
+
+  <div class="step">
+    <div class="step-label">4C — Newton's 3rd Law in your movement <span class="step-pts">2 pts</span></div>
+    <div class="step-text">Newton's 3rd Law says every force has an equal and opposite reaction force. Watch your video and find a specific visible moment — something you can actually see on screen — where the reaction force shows up. Quote the timestamp, describe what you see happening to your body, and explain what the reaction force is and where it comes from.</div>
+    <div class="hint">Think about what happens to your foot after it kicks the ball, your hands after releasing a throw-in, or your neck after heading. It's visible in slow motion if you look for it. If you can't describe something specific you see in your video, keep watching.</div>
+  </div>
+</div>
+
+<div class="submit-box">
+  <h3>What to submit on Canvas</h3>
+  <ul>
+    <li><b>Your slow-motion video</b> — upload directly to Canvas OR share a Google Drive link (make sure it's set to "Anyone with the link can view").</li>
+    <li><b>Your annotated freeze frame</b> — the still image with force arrows, angles, velocity arrow, and axes drawn on it.</li>
+    <li><b>Your written analysis</b> — Phases 2, 3, and 4 written up in a Google Doc, Word file, or PDF. Put your name (and partner's name) at the top.</li>
+    <li><b>Your free body diagram</b> from 3C — can be included in the written doc or as a separate photo.</li>
+    <li>Show all trig work for every calculation in Phase 3B.</li>
+    <li>Sign up for your Zoom check-in (Wed/Thu/Fri) using the link on Canvas.</li>
+  </ul>
+</div>
+
+<p class="footer-note">Hybrid Physics &nbsp;&middot;&nbsp; Soccer Forces Lab &nbsp;&middot;&nbsp; 35 pts &nbsp;&middot;&nbsp; Due before your Zoom check-in</p>
+
+</div>
+</body>
+</html>
